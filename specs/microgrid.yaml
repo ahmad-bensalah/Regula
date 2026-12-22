@@ -1,0 +1,36 @@
+# Organisation of a small microgrid that must cover a power shortfall.
+# Format inspired by MOISE+ (structural / functional / normative).
+
+structural:
+  group:
+    name: microgrid
+    roles:
+      coordinator: {min: 1, max: 1}
+      producer:    {min: 2, max: 4}
+      storage:     {min: 0, max: 2}
+  # By default an agent plays one role. Listed pairs may be combined.
+  compatibility:
+    - [producer, storage]
+
+functional:
+  scheme: cover_shortfall
+  goals:
+    call_for_flexibility: {achieved_by: cfp}
+    award_contracts:      {achieved_by: accept-proposal}
+    deliver_energy:       {achieved_by: inform-done}
+  missions:
+    m_dispatch: [call_for_flexibility, award_contracts]
+    m_supply:   [deliver_energy]
+
+normative:
+  - {type: obligation, role: coordinator, mission: m_dispatch, deadline: 2}
+  # Delivery deadlines are set per contract, by the commitments made in the
+  # Contract Net, so this obligation has no global deadline.
+  - {type: obligation, role: producer,    mission: m_supply}
+  - {type: permission, role: storage,     mission: m_supply}
+
+# Link between organisation and interaction (not part of MOISE+).
+protocols:
+  contract-net:
+    initiator:   [coordinator]
+    participant: [producer, storage]
