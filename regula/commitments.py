@@ -93,6 +93,12 @@ class CommitmentStore:
     def apply_speech_act(self, msg: Message, now: int) -> list[CommitmentEvent]:
         events: list[CommitmentEvent] = []
         perf = msg.performative
+        if perf is P.CFP:
+            # Asking for a revised offer withdraws the chance to accept the old one.
+            old = self.find(msg.conversation_id, msg.receiver)
+            if old is not None and old.state is CState.CONDITIONAL:
+                old.state = CState.RELEASED
+            return events
         if perf is P.PROPOSE:
             self._by_key[(msg.conversation_id, msg.sender)] = Commitment(
                 debtor=msg.sender, creditor=msg.receiver,

@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/commitments-Singh-C05621" alt="Singh commitments">
   <img src="https://img.shields.io/badge/organisation-MOISE%2B%20style-0F766E" alt="MOISE+ style organisation">
   <a href="https://github.com/ahmad-bensalah/Regula/actions/workflows/ci.yml"><img src="https://github.com/ahmad-bensalah/Regula/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-11-2F855A?logo=pytest&logoColor=white" alt="11 tests">
+  <img src="https://img.shields.io/badge/tests-14-2F855A?logo=pytest&logoColor=white" alt="14 tests">
 </p>
 
 <p align="center">
@@ -105,7 +105,7 @@ backed by an LLM, only proposes what to say.
 
 | Model | Module | What it holds | What the monitor checks |
 |---|---|---|---|
-| Interaction | [`protocols.py`](regula/protocols.py), [`acl.py`](regula/acl.py) | FIPA-ACL messages; the Contract Net as a transition table, one state per (initiator, participant) | The speech act has a transition from the current state |
+| Interaction | [`protocols.py`](regula/protocols.py), [`acl.py`](regula/acl.py) | FIPA-ACL messages; the Contract Net, and its iterated form, as a transition table, one state per (initiator, participant) | The speech act has a transition from the current state |
 | Commitments | [`commitments.py`](regula/commitments.py) | `C(debtor, creditor, antecedent, consequent)`, from conditional to detached, then discharged, violated, cancelled or released | The speech act refers to an open commitment; deadlines at each tick |
 | Organisation | [`organization.py`](regula/organization.py), [`specs/microgrid.yaml`](specs/microgrid.yaml) | Roles with cardinality and compatibility, missions and goals, obligations and permissions | The sender plays a role allowed in its protocol position; obligations done by their deadline |
 
@@ -114,6 +114,7 @@ The meaning of a speech act is the commitment it creates or changes:
 | Speech act | Effect on the commitment |
 |---|---|
 | `propose` | creates `C(proposer, initiator, accept(conv), offer)`, conditional |
+| `cfp` again, after a proposal | the old offer is released; the participant may send a revised one (Iterated Contract Net) |
 | `accept-proposal` | detaches it, with a deadline |
 | `reject-proposal` | the creditor releases it |
 | `inform-done` | discharged |
@@ -160,6 +161,21 @@ move, makes the agent stay silent for this step. The chosen message is
 still checked by the monitor. Text in the inbox cannot add a move to the
 list, because the list comes from the monitor, not from the model.
 
+## Revised offers
+
+With a price cap, the coordinator does not take expensive offers as they
+are. It asks those suppliers for a revised offer under the cap, which is
+the Iterated Contract Net. A supplier goes down to its floor price, or
+refuses. After `max_iterations` rounds the remaining offers are
+rejected. Asking again releases the old offer's commitment, so a
+supplier is never bound by two prices.
+
+```python
+Coordinator(need_kw=40, max_price=0.12)
+Supplier(capacity_kw=40, price=0.15, floor_price=0.11)   # revises to 0.12
+Supplier(capacity_kw=40, price=0.16)                     # firm price: refuses
+```
+
 ## Export to Moise
 
 ```bash
@@ -178,7 +194,7 @@ A test fails if it gets out of date.
 
 | Source | Where it shows up |
 |---|---|
-| FIPA ACL, Contract Net Interaction Protocol | `acl.py`, `protocols.py` |
+| FIPA ACL, Contract Net and Iterated Contract Net Interaction Protocols | `acl.py`, `protocols.py` |
 | Singh, *A social semantics for agent communication languages* (IJCAI-99 workshop) | `commitments.py` |
 | Hübner, Sichman, Boissier: MOISE+ | `organization.py` and the YAML spec |
 | Ferber: Agent-Group-Role | agents act only through the roles they hold in a group |
@@ -203,13 +219,14 @@ pytest -q
 ruff check .
 ```
 
-There are 11 tests:
+There are 14 tests:
 - the protocol refuses speech acts out of order;
 - the commitment lifecycle and its deadline;
 - role cardinality and compatibility;
 - the whole scenario (block, sanction, reorganise, 50 kW covered);
 - the LLM policy with a fake model;
-- the Moise export. On every push to `main`
+- the Moise export;
+- the Iterated Contract Net. On every push to `main`
 and every pull request, CI lints, runs the tests and runs the scenario.
 
 ## Layout
@@ -246,8 +263,8 @@ so each rule can be read and tested.
 
 - Run the same scenario in JaCaMo (Jason, CArtAgO, Moise) with the
   exported organisation, to compare with a reference platform.
-- Richer negotiation: counter-proposals and `query-if`, with protocols
-  written in a protocol language instead of a hand-written table.
+- Richer negotiation: `query-if`, and protocols written in a protocol
+  language instead of a hand-written table.
 - Let agents ask to adopt or leave a role, with the monitor accepting or
   refusing.
 - With real LLM policies, measure how often messages are blocked and

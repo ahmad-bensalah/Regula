@@ -1,6 +1,7 @@
 """Interaction protocols as explicit state machines.
 
-The Contract Net Protocol (FIPA SC00029) is tracked per pair
+The Contract Net Protocol (FIPA SC00029), with the iteration of the
+Iterated Contract Net (FIPA SC00030), is tracked per pair
 (initiator, participant) inside one conversation. A speech act that has
 no transition from the current state is a protocol error: the monitor
 blocks it before it reaches the receiver.
@@ -21,6 +22,8 @@ CONTRACT_NET: dict[tuple[str, P, str], str] = {
     ("cfp-sent", P.REFUSE, P2I): "closed",
     ("proposed", P.ACCEPT_PROPOSAL, I2P): "awarded",
     ("proposed", P.REJECT_PROPOSAL, I2P): "closed",
+    # Iterated Contract Net (FIPA SC00030): the initiator asks for a revised offer.
+    ("proposed", P.CFP, I2P): "cfp-sent",
     ("awarded", P.INFORM_DONE, P2I): "closed",
     ("awarded", P.FAILURE, P2I): "closed",
     ("awarded", P.CANCEL, I2P): "closed",
