@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<organisational-specification id="microgrid" os-version="0.8" xmlns="http://moise.sourceforge.net/os" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://moise.sourceforge.net/os http://moise.sourceforge.net/xml/os.xsd">
+  <structural-specification>
+    <role-definitions>
+      <role id="coordinator" />
+      <role id="producer" />
+      <role id="storage" />
+    </role-definitions>
+    <group-specification id="microgrid">
+      <roles>
+        <role id="coordinator" min="1" max="1" />
+        <role id="producer" min="2" max="4" />
+        <role id="storage" min="0" max="2" />
+      </roles>
+      <formation-constraints>
+        <compatibility from="producer" to="storage" type="compatibility" scope="intra-group" bi-dir="true" />
+      </formation-constraints>
+    </group-specification>
+  </structural-specification>
+  <functional-specification>
+    <scheme id="cover_shortfall">
+      <goal id="cover_shortfall">
+        <plan operator="sequence">
+          <goal id="call_for_flexibility" />
+          <goal id="award_contracts" />
+          <goal id="deliver_energy" />
+        </plan>
+      </goal>
+      <mission id="m_dispatch" min="1">
+        <goal id="call_for_flexibility" />
+        <goal id="award_contracts" />
+      </mission>
+      <mission id="m_supply" min="1">
+        <goal id="deliver_energy" />
+      </mission>
+    </scheme>
+  </functional-specification>
+  <normative-specification>
+    <!-- n1: Regula deadline t=2 -->
+    <norm id="n1" type="obligation" role="coordinator" mission="m_dispatch" />
+    <norm id="n2" type="obligation" role="producer" mission="m_supply" />
+    <norm id="n3" type="permission" role="storage" mission="m_supply" />
+  </normative-specification>
+</organisational-specification>

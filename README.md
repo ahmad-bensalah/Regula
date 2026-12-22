@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/commitments-Singh-C05621" alt="Singh commitments">
   <img src="https://img.shields.io/badge/organisation-MOISE%2B%20style-0F766E" alt="MOISE+ style organisation">
   <a href="https://github.com/ahmad-bensalah/Regula/actions/workflows/ci.yml"><img src="https://github.com/ahmad-bensalah/Regula/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-8-2F855A?logo=pytest&logoColor=white" alt="8 tests">
+  <img src="https://img.shields.io/badge/tests-11-2F855A?logo=pytest&logoColor=white" alt="11 tests">
 </p>
 
 <p align="center">
@@ -160,6 +160,20 @@ move, makes the agent stay silent for this step. The chosen message is
 still checked by the monitor. Text in the inbox cannot add a move to the
 list, because the list comes from the monitor, not from the model.
 
+## Export to Moise
+
+```bash
+python -m regula.moise specs/microgrid.yaml -o specs/microgrid.moise.xml
+```
+
+This writes the organisation in Moise's XML format, which JaCaMo loads,
+so the same organisation can be run on a reference platform. Roles,
+cardinalities, compatibilities, missions and norms map directly. Two
+things do not. The flat goals become one `sequence` plan, because Moise
+needs a root goal. Norm deadlines stay as XML comments. The exported
+file is in the repo: [`specs/microgrid.moise.xml`](specs/microgrid.moise.xml).
+A test fails if it gets out of date.
+
 ## Where the ideas come from
 
 | Source | Where it shows up |
@@ -189,18 +203,21 @@ pytest -q
 ruff check .
 ```
 
-There are 8 tests: the protocol refuses speech acts out of order, the
-commitment lifecycle and its deadline, role cardinality and
-compatibility, the whole scenario (block, sanction, reorganise, 50 kW
-covered), and the LLM policy with a fake model. On every push to `main`
+There are 11 tests:
+- the protocol refuses speech acts out of order;
+- the commitment lifecycle and its deadline;
+- role cardinality and compatibility;
+- the whole scenario (block, sanction, reorganise, 50 kW covered);
+- the LLM policy with a fake model;
+- the Moise export. On every push to `main`
 and every pull request, CI lints, runs the tests and runs the scenario.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| [`regula/`](regula/) | Messages, protocol, commitments, organisation, monitor, agents, LLM policy |
-| [`specs/`](specs/) | The organisation of the scenario |
+| [`regula/`](regula/) | Messages, protocol, commitments, organisation, monitor, agents, LLM policy, Moise export |
+| [`specs/`](specs/) | The organisation of the scenario, in YAML and exported to Moise XML |
 | [`scenarios/`](scenarios/) | The microgrid scenario |
 | [`tests/`](tests/) | Unit and scenario tests |
 | [`docs/`](docs/) | Architecture diagram |
@@ -227,8 +244,8 @@ so each rule can be read and tested.
 
 ## Next steps
 
-- Export the organisation to MOISE XML and run the same scenario in
-  JaCaMo (Jason, CArtAgO, Moise), to compare with a reference platform.
+- Run the same scenario in JaCaMo (Jason, CArtAgO, Moise) with the
+  exported organisation, to compare with a reference platform.
 - Richer negotiation: counter-proposals and `query-if`, with protocols
   written in a protocol language instead of a hand-written table.
 - Let agents ask to adopt or leave a role, with the monitor accepting or
