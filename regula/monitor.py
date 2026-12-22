@@ -9,9 +9,11 @@ Two classic ways to make agents follow rules are combined here:
   kept by its deadline, a mission that is not done in time) is detected
   afterwards and sanctioned.
 
-Repeated violations lead to a sanction: the agent is suspended and leaves
-its roles, and the monitor reorganises the group by giving those roles to
-other capable agents. This is the part that goes past input/output
+Sanctions are graded. A first violation brings a warning; at the
+suspension threshold the agent is suspended and leaves its roles, and the
+monitor reorganises the group by giving those roles to other capable
+agents. Each agent also has a public reputation, from 0 to 1, which
+falls with each violation and rises with each kept commitment. This is the part that goes past input/output
 guardrails: the control is on interactions and on the organisation.
 """
 from __future__ import annotations
@@ -44,11 +46,16 @@ class Event:
 
 
 class Monitor:
-    def __init__(self, org: Organisation, sanction_threshold: int = 2):
+    def __init__(self, org: Organisation, sanction_threshold: int | None = None):
         self.org = org
         self.protocols = ProtocolRegistry()
         self.commitments = CommitmentStore()
-        self.threshold = sanction_threshold
+        rules = org.sanctions
+        self.warn_at: int = rules.get("warn_at", 1)
+        self.threshold: int = sanction_threshold or rules.get("suspend_at", 2)
+        self.penalty: float = rules.get("reputation_penalty", 0.3)
+        self.reward: float = rules.get("reputation_reward", 0.05)
+        self.reputation: defaultdict[str, float] = defaultdict(lambda: 1.0)
         self.inboxes: dict[str, list[Message]] = defaultdict(list)
         self.violations: Counter[str] = Counter()
         self.achieved: set[tuple[str, str]] = set()   # (role, goal)
@@ -69,6 +76,8 @@ class Monitor:
         self._mark_goals(msg)
         self.inboxes[msg.receiver].append(msg)
         self._record(now, "delivered", msg.sender, str(msg))
+        if msg.performative is P.INFORM_DONE:   # a commitment was kept
+            self.reputation[msg.sender] = min(1.0, self.reputation[msg.sender] + self.reward)
         for e in events:
             self._on_commitment_event(e, now)
         return Verdict(True)
@@ -136,9 +145,18 @@ class Monitor:
 
     def _violation(self, agent: str, now: int, why: str) -> None:
         self.violations[agent] += 1
-        self._record(now, "violation", agent, f"#{self.violations[agent]} {why}")
-        if self.violations[agent] >= self.threshold and agent not in self.org.suspended:
+        n = self.violations[agent]
+        self.reputation[agent] = max(0.0, self.reputation[agent] - self.penalty)
+        self._record(now, "violation", agent, f"#{n} {why}")
+        if agent in self.org.suspended:
+            return
+        if n >= self.threshold:
             self._sanction(agent, now)
+        elif n >= self.warn_at:
+            self._record(now, "warning", agent, f"reputation {self.reputation[agent]:.2f}, "
+                         f"suspension at {self.threshold} violations")
+            self._notify(agent, "org", now, {"event": "warning", "violations": n,
+                                             "reputation": self.reputation[agent]})
 
     def _sanction(self, agent: str, now: int) -> None:
         roles = self.org.roles_of(agent)

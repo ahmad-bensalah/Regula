@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/commitments-Singh-C05621" alt="Singh commitments">
   <img src="https://img.shields.io/badge/organisation-MOISE%2B%20style-0F766E" alt="MOISE+ style organisation">
   <a href="https://github.com/ahmad-bensalah/Regula/actions/workflows/ci.yml"><img src="https://github.com/ahmad-bensalah/Regula/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-14-2F855A?logo=pytest&logoColor=white" alt="14 tests">
+  <img src="https://img.shields.io/badge/tests-17-2F855A?logo=pytest&logoColor=white" alt="17 tests">
 </p>
 
 <p align="center">
@@ -58,9 +58,12 @@ The panels are the real output of `python scenarios/microgrid.py`. The
 coordinator `grid_ctrl` runs a Contract Net with the producers and the
 battery. `pv_parking` first tries to open its own side deal with the
 battery. Its role does not allow it to start a negotiation, so the
-message is blocked and the battery never sees it. Then it wins the round
-with the cheapest offer and delivers nothing. Its commitment is violated
-at t=4, its second violation, and the monitor suspends it.
+message is blocked and the battery never sees it. It gets a warning, and
+its reputation falls from 1.0 to 0.7. Its offer is still the cheapest, at
+0.10, but weighed by reputation it counts as 0.14. So the coordinator
+takes `pv_roof` first, then `pv_parking` for the rest. `pv_parking`
+delivers nothing. Its commitment is violated at t=4, its second
+violation, and the monitor suspends it.
 
 The organisation asks for at least two producers. The monitor looks for
 an agent that can play the role and gives it to `pv_backup`, which had no
@@ -71,8 +74,9 @@ monitor and opens a second round for the missing 20 kW:
 ```
 t=0  blocked     pv_parking  cfp -> battery: no role of pv_parking may be initiator in contract-net
 t=0  violation   pv_parking  #1 regimentation: no role of pv_parking may be initiator in contract-net
-t=1  delivered   grid_ctrl   [round-1] grid_ctrl -> pv_parking: accept-proposal {}
+t=0  warning     pv_parking  reputation 0.70, suspension at 2 violations
 t=1  delivered   grid_ctrl   [round-1] grid_ctrl -> pv_roof: accept-proposal {}
+t=1  delivered   grid_ctrl   [round-1] grid_ctrl -> pv_parking: accept-proposal {}
 t=2  delivered   pv_roof     [round-1] pv_roof -> grid_ctrl: inform-done {}
 t=4  violation   pv_parking  #2 commitment violated: C(pv_parking, grid_ctrl, accept(round-1), {'kw': 25, ...})
 t=4  sanction    pv_parking  suspended, leaves ['producer']
@@ -85,7 +89,7 @@ t=7  delivered   pv_backup   [round-2] pv_backup -> grid_ctrl: inform-done {}
 ## Architecture
 
 <p align="center">
-  <img src="docs/architecture.svg" alt="Agents with a rule or LLM policy send FIPA-ACL messages to the monitor. The monitor checks 1 the organisation, 2 the protocol and 3 the commitments. If all checks pass, the message reaches the receiver's inbox; if one fails, it is blocked. Blocked messages and deadlines missed at each tick add to a violation count per agent; at the threshold the agent is sanctioned, suspended and its roles handed over, which changes the organisation." width="900">
+  <img src="docs/architecture.svg" alt="Agents with a rule or LLM policy send FIPA-ACL messages to the monitor. The monitor checks 1 the organisation, 2 the protocol and 3 the commitments. If all checks pass, the message reaches the receiver's inbox; if one fails, it is blocked. Blocked messages and deadlines missed at each tick add to a violation count per agent; after a warning, at the threshold the agent is sanctioned, suspended and its roles handed over, which changes the organisation." width="900">
 </p>
 
 Two classic ways to make agents follow rules work side by side.
@@ -94,9 +98,14 @@ plays no role that may say it, or the speech act is not legal in the
 conversation's state, or it refers to a promise that does not exist.
 **Enforcement** handles what cannot be stopped in advance: at each tick
 the monitor looks for commitments past their deadline and for
-obligations not done in time. Both add to the agent's violation count.
-At the threshold, 2 by default, the agent is suspended, it leaves its
-roles, and the monitor hands each role to another capable agent.
+obligations not done in time. Both add to the agent's violation count
+and lower its reputation. Sanctions are graded. The first violation
+brings a warning. At the suspension threshold, 2 by default, the agent
+is suspended, it leaves its roles, and the monitor hands each role to
+another capable agent. Reputation is public, from 0 to 1. It falls by
+0.3 per violation and rises by 0.05 per kept commitment. The
+coordinator divides each offer's price by the supplier's reputation.
+The thresholds and amounts are in the `sanctions:` section of the spec.
 
 Agents never deliver messages themselves. A policy, written by hand or
 backed by an LLM, only proposes what to say.
@@ -219,15 +228,18 @@ pytest -q
 ruff check .
 ```
 
-There are 14 tests:
+There are 17 tests:
 - the protocol refuses speech acts out of order;
 - the commitment lifecycle and its deadline;
 - role cardinality and compatibility;
 - the whole scenario (block, sanction, reorganise, 50 kW covered);
 - the LLM policy with a fake model;
 - the Moise export;
-- the Iterated Contract Net. On every push to `main`
-and every pull request, CI lints, runs the tests and runs the scenario.
+- the Iterated Contract Net;
+- graded sanctions and reputation.
+
+On every push to `main` and every pull request, CI lints, runs the tests
+and runs the scenario.
 
 ## Layout
 
@@ -254,8 +266,8 @@ so each rule can be read and tested.
   are not modelled.
 - A goal counts as reached when a speech act says so (`inform-done`), not
   when the environment changes.
-- Sanctions are one threshold. There is no reputation and no graded
-  sanction.
+- Reputation is one number per agent, kept by the monitor. Agents do not
+  rate each other, and it does not depend on the kind of violation.
 - Agents do not ask to change roles. Only the monitor reorganises.
 - The monitor is central and trusted.
 

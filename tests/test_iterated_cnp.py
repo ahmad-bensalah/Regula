@@ -28,7 +28,8 @@ def test_initiator_may_ask_for_a_revised_offer_but_not_after_the_award():
         conv.apply(Message(P.CFP, "i", "p", "c", {"kw": 1}))
 
 
-def run_market(coordinator: Coordinator, suppliers: dict[str, Supplier], steps: int = 8):
+def run_market(coordinator: Coordinator, suppliers: dict[str, Supplier], steps: int = 8,
+               reputation: dict[str, float] | None = None):
     org = Organisation(SPEC)
     agents = [Agent("buyer", {"coordinator"}, coordinator)]
     agents += [Agent(n, {"producer"}, s) for n, s in suppliers.items()]
@@ -36,6 +37,7 @@ def run_market(coordinator: Coordinator, suppliers: dict[str, Supplier], steps: 
         org.register(a.name, a.capabilities)
         org.adopt(a.name, next(iter(a.capabilities)))
     monitor = Monitor(org)
+    monitor.reputation.update(reputation or {})
     for t in range(steps):
         for a in agents:
             a.step(monitor, t)

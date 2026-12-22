@@ -38,6 +38,9 @@ class Agent:
 class Coordinator:
     """Opens Contract Net rounds until the requested power is delivered.
 
+    Offers are ranked by price divided by the supplier's reputation, so a
+    cheap offer from an agent that has broken rules counts as dearer.
+
     With ``max_price`` set, offers above it are not accepted at once: the
     coordinator asks those suppliers for a revised offer (Iterated
     Contract Net), up to ``max_iterations`` times, then rejects them.
@@ -54,8 +57,10 @@ class Coordinator:
     max_price: float | None = None
     max_iterations: int = 2
     iteration: int = 0
+    _monitor: Monitor | None = field(default=None, repr=False)
 
     def decide(self, me, inbox, monitor, now):
+        self._monitor = monitor
         out: list[Message] = []
         for m in inbox:
             if m.sender == MONITOR and m.content.get("event", "").startswith("commitment-"):
@@ -87,7 +92,7 @@ class Coordinator:
         conv, out = self.open_round, []
         missing = self.need_kw - self.covered_kw - sum(self.awarded.values())
         offers = sorted((m for m in self.replies.values() if m.performative is P.PROPOSE),
-                        key=lambda m: m.content["price"])
+                        key=lambda m: m.content["price"] / max(self.reputation(m.sender), 0.01))
         cap = self.max_price if self.max_price is not None else float("inf")
         affordable = [m for m in offers if m.content["price"] <= cap]
         expensive = [m for m in offers if m.content["price"] > cap]
@@ -108,6 +113,9 @@ class Coordinator:
                 for m in expensive]
         self.open_round = None
         return out
+
+    def reputation(self, agent: str) -> float:
+        return self._monitor.reputation[agent] if self._monitor else 1.0
 
 
 @dataclass

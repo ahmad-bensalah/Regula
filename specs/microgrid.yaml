@@ -29,6 +29,13 @@ normative:
   - {type: obligation, role: producer,    mission: m_supply}
   - {type: permission, role: storage,     mission: m_supply}
 
+# Graded sanctions and reputation (not part of MOISE+).
+sanctions:
+  warn_at: 1                # first violation: warning
+  suspend_at: 2             # second: suspension and reorganisation
+  reputation_penalty: 0.3   # reputation starts at 1.0
+  reputation_reward: 0.05   # per kept commitment, up to 1.0
+
 # Link between organisation and interaction (not part of MOISE+).
 protocols:
   contract-net:
