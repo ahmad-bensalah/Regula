@@ -52,6 +52,7 @@ class Organisation:
         self.norms: list[Norm] = [Norm(n["type"], n["role"], n["mission"], n.get("deadline"))
                                   for n in spec["normative"]]
         self.protocol_roles: dict[str, dict[str, list[str]]] = spec["protocols"]
+        self.sanctions: dict = spec.get("sanctions", {})
 
         self.capabilities: dict[str, set[str]] = {}   # agent -> roles it is able to play
         self.assignment: dict[str, set[str]] = {}     # agent -> roles it plays now
