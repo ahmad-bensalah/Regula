@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470"
+     font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Regula architecture: agents send FIPA-ACL messages to the monitor, which checks organisation, protocol and commitments, then delivers or blocks; violations lead to sanctions and reorganisation</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#334155"/>
+    </marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0f766e"/>
+    </marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b91c1c"/>
+    </marker>
+    <style>
+      .box   { fill: #ffffff; stroke: #334155; stroke-width: 1.5; }
+      .title { font-size: 15px; font-weight: 700; fill: #0f172a; }
+      .name  { font-size: 13px; font-weight: 600; fill: #0f172a; text-anchor: middle; }
+      .sub   { font-size: 11px; fill: #64748b; text-anchor: middle; }
+      .txt   { font-size: 12px; fill: #334155; }
+      .label { font-size: 12px; fill: #334155; }
+      .mono  { font-family: Consolas, Menlo, monospace; font-size: 11px; fill: #64748b; }
+    </style>
+  </defs>
+  <rect width="960" height="470" fill="#f8fafc"/>
+
+  <!-- Agents -->
+  <text class="title" x="32" y="40">Agents</text>
+  <text class="mono" x="32" y="58">rule policy or LLM policy</text>
+  <g>
+    <rect class="box" x="32" y="76"  width="150" height="50" rx="8"/>
+    <text class="name" x="107" y="98">grid_ctrl</text><text class="sub" x="107" y="115">coordinator</text>
+    <rect class="box" x="32" y="140" width="150" height="50" rx="8"/>
+    <text class="name" x="107" y="162">pv_roof</text><text class="sub" x="107" y="179">producer</text>
+    <rect class="box" x="32" y="204" width="150" height="50" rx="8"/>
+    <text class="name" x="107" y="226">pv_parking</text><text class="sub" x="107" y="243">producer</text>
+    <rect class="box" x="32" y="268" width="150" height="50" rx="8"/>
+    <text class="name" x="107" y="290">battery</text><text class="sub" x="107" y="307">storage</text>
+  </g>
+  <g stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M182 101 C230 101 230 190 282 190"/>
+    <path d="M182 165 L282 190"/>
+    <path d="M182 229 L282 200"/>
+    <path d="M182 293 C230 293 230 210 282 210"/>
+  </g>
+  <text class="label" x="32" y="344">FIPA-ACL messages,</text>
+  <text class="label" x="32" y="360">all through the monitor</text>
+
+  <!-- Monitor -->
+  <rect x="286" y="40" width="370" height="300" rx="14" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text class="title" x="306" y="68" fill="#0f766e">Monitor</text>
+  <text class="mono" x="372" y="68">monitor.py</text>
+
+  <rect class="box" x="306" y="86" width="330" height="70" rx="8"/>
+  <text class="txt" x="322" y="108" font-weight="700">1 · Organisation</text>
+  <text class="mono" x="460" y="108">organization.py</text>
+  <text class="txt" x="322" y="128">Does the sender play a role that may be initiator</text>
+  <text class="txt" x="322" y="145">or participant here? Roles, missions, norms (MOISE+).</text>
+
+  <rect class="box" x="306" y="164" width="330" height="70" rx="8"/>
+  <text class="txt" x="322" y="186" font-weight="700">2 · Protocol</text>
+  <text class="mono" x="460" y="186">protocols.py</text>
+  <text class="txt" x="322" y="206">Is this speech act legal in the conversation's</text>
+  <text class="txt" x="322" y="223">current state? Contract Net as a state machine.</text>
+
+  <rect class="box" x="306" y="242" width="330" height="70" rx="8"/>
+  <text class="txt" x="322" y="264" font-weight="700">3 · Commitments</text>
+  <text class="mono" x="460" y="264">commitments.py</text>
+  <text class="txt" x="322" y="284">Does it refer to an open promise? Each speech act</text>
+  <text class="txt" x="322" y="301">creates or changes C(debtor, creditor, ...).</text>
+
+  <!-- Delivered -->
+  <path d="M656 150 L760 150" stroke="#0f766e" stroke-width="2.2" fill="none" marker-end="url(#ag)"/>
+  <text class="label" x="672" y="140" fill="#0f766e" font-weight="600">all checks pass</text>
+  <rect x="764" y="120" width="150" height="60" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5"/>
+  <text class="name" x="839" y="146">receiver inbox</text>
+  <text class="sub" x="839" y="164">message delivered</text>
+
+  <!-- Blocked -->
+  <path d="M656 230 L760 230" stroke="#b91c1c" stroke-width="2.2" fill="none" marker-end="url(#ar)"/>
+  <text class="label" x="672" y="220" fill="#b91c1c" font-weight="600">a check fails</text>
+  <rect x="764" y="204" width="150" height="60" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+  <text class="name" x="839" y="230">blocked</text>
+  <text class="sub" x="839" y="248">regimentation</text>
+
+  <!-- Enforcement loop -->
+  <rect x="286" y="372" width="200" height="64" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+  <text class="name" x="386" y="398">tick: deadlines, norms</text>
+  <text class="sub" x="386" y="416">enforcement</text>
+
+  <rect x="530" y="372" width="170" height="64" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+  <text class="name" x="615" y="398">violation count</text>
+  <text class="sub" x="615" y="416">per agent</text>
+
+  <rect x="744" y="372" width="170" height="64" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text class="name" x="829" y="398">sanction + reorganise</text>
+  <text class="sub" x="829" y="416">suspend · hand over roles</text>
+
+  <path d="M486 404 L526 404" stroke="#b91c1c" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <path d="M700 404 L740 404" stroke="#b91c1c" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <path d="M839 264 C839 300 640 300 640 368" stroke="#b91c1c" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+  <path d="M914 404 L944 404 L944 66 L660 66" stroke="#334155" stroke-width="1.6" stroke-dasharray="6 5" fill="none" marker-end="url(#a)"/>
+  <text class="label" x="690" y="90">changes the organisation</text>
+</svg>
