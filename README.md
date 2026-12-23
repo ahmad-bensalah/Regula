@@ -86,11 +86,15 @@ t=6  delivered   grid_ctrl   [round-2] grid_ctrl -> pv_backup: accept-proposal {
 t=7  delivered   pv_backup   [round-2] pv_backup -> grid_ctrl: inform-done {}
 ```
 
-## Architecture
+## At a glance
 
 <p align="center">
   <img src="assets/architecture.gif" alt="Animated diagram, How Regula Keeps Agents to Their Word: A control layer for LLM multi-agent systems: protocols, commitments and an organisation." width="900">
 </p>
+
+This animation follows one message from an agent to its receiver. The agent's policy, a set of rules or an LLM, only proposes what to say. Regula checks that the sender's role allows it and that the speech act is legal in the conversation, then tracks the promises it creates. At each tick the monitor finds late promises and missed duties, lowers the agent's reputation, and sanctions it; at the threshold its roles go to another capable agent. The detailed design is in the next section.
+
+## Architecture
 
 <p align="center">
   <img src="docs/architecture.svg" alt="Agents with a rule or LLM policy send FIPA-ACL messages to the monitor. The monitor checks 1 the organisation, 2 the protocol and 3 the commitments. If all checks pass, the message reaches the receiver's inbox; if one fails, it is blocked. Blocked messages and deadlines missed at each tick add to a violation count per agent; after a warning, at the threshold the agent is sanctioned, suspended and its roles handed over, which changes the organisation." width="900">
