@@ -41,7 +41,7 @@ def test_only_the_failure_scenario_has_an_unreliable_supplier():
 def test_initial_roles_follow_the_spec_cardinalities():
     roles = SPEC["structural"]["group"]["roles"]
     players = re.findall(r"^\s+(?:players:\s+)?(\w+)\s+(coordinator|producer|storage)\s*$",
-                         jcm("nominal"), re.M)
+                         jcm("nominal"), re.MULTILINE)
     counts = {r: sum(1 for _, role in players if role == r) for r in roles}
     for role, card in roles.items():
         assert card["min"] <= counts[role] <= card["max"], role
