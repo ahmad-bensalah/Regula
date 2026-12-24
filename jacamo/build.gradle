@@ -1,0 +1,68 @@
+/*
+   Regula microgrid, variant A: Jason agents, a CArtAgO artifact and the
+   Moise organisation exported by Regula. Adapted from the build file of
+   the official JaCaMo examples.
+
+   ./gradlew runNominal   all suppliers keep their promises
+   ./gradlew runFailure   pv_parking promises 25 kW and never delivers
+*/
+
+plugins {
+    id 'java'
+}
+
+defaultTasks 'runNominal'
+
+version '1.0'
+group   'org.regula'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    maven { url "https://raw.githubusercontent.com/jacamo-lang/mvn-repo/master" }
+    maven { url "https://repo.gradle.org/gradle/libs-releases" }
+    mavenCentral()
+    maven { url "https://jitpack.io" }
+}
+
+dependencies {
+    implementation('org.jacamo:jacamo:1.3.1')
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir 'src/env'
+            srcDir 'src/agt'
+            srcDir 'src/org'
+        }
+        resources {
+            srcDir 'src/resources'
+        }
+    }
+}
+
+def scenario(String taskName, String jcm) {
+    tasks.register(taskName, JavaExec) {
+        group       'JaCaMo'
+        description "runs the ${jcm} scenario"
+        dependsOn   'classes'
+        doFirst { mkdir 'log' }
+        mainClass = 'jacamo.infra.JaCaMoLauncher'
+        args jcm, '--log-conf', 'logging.properties'
+        classpath sourceSets.main.runtimeClasspath
+    }
+}
+
+scenario('runNominal', 'nominal.jcm')
+scenario('runFailure', 'failure.jcm')
+
+clean {
+    delete 'bin'
+    delete 'build'
+    delete 'log'
+}

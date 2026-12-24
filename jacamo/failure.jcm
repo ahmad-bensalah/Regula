@@ -1,0 +1,48 @@
+/*
+   Regula microgrid, variant A (failure scenario): Jason agents, a CArtAgO
+   market artifact and the Moise organisation exported by Regula.
+   The cast and the numbers mirror scenarios/microgrid.py.
+
+   Run: ./gradlew runFailure
+*/
+
+mas microgrid_failure {
+
+    agent grid_ctrl : coordinator.asl {
+        focus: market.grid
+    }
+
+    agent pv_roof : producer.asl {
+        beliefs: capacity(30), price(0.12), reliable(true)
+        focus: market.grid
+    }
+
+    agent pv_parking : producer.asl {
+        beliefs: capacity(25), price(0.10), reliable(false)
+        focus: market.grid
+    }
+
+    agent battery : producer.asl {
+        beliefs: capacity(40), price(0.15), reliable(true)
+        focus: market.grid
+    }
+
+    agent pv_backup : producer.asl {
+        beliefs: capacity(20), price(0.13), reliable(true), standby
+        focus: market.grid
+        join: mg_org
+    }
+
+    workspace market {
+        artifact grid: microgrid_env.GridArtifact("failure", "grid_ctrl", 3, 2)
+    }
+
+    organisation mg_org : microgrid.moise.xml {
+        group mg : microgrid {
+            players: grid_ctrl  coordinator
+                     pv_roof    producer
+                     pv_parking producer
+                     battery    storage
+        }
+    }
+}

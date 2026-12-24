@@ -207,6 +207,42 @@ needs a root goal. Norm deadlines stay as XML comments. The exported
 file is in the repo: [`specs/microgrid.moise.xml`](specs/microgrid.moise.xml).
 A test fails if it gets out of date.
 
+## Variant A: the same microgrid on JaCaMo
+
+[`jacamo/`](jacamo/) runs the microgrid on JaCaMo, the reference platform
+for multi-agent systems, as a baseline for the LLM variants. It has three
+parts:
+
+- **Jason agents**: [`coordinator.asl`](jacamo/src/agt/coordinator.asl)
+  and [`producer.asl`](jacamo/src/agt/producer.asl), used by the producers
+  and the battery. The cast and the numbers are the ones in
+  [`scenarios/microgrid.py`](scenarios/microgrid.py).
+- **A CArtAgO artifact**, [`GridArtifact`](jacamo/src/env/microgrid_env/GridArtifact.java).
+  It hosts the Contract Net and the logical clock. Each award is a
+  commitment with a deadline in ticks. The artifact checks the deadlines at
+  each tick and writes every event to `jacamo/log/events-<scenario>.csv`.
+- **The Moise organisation**, [`microgrid.moise.xml`](jacamo/src/org/microgrid.moise.xml),
+  exported by Regula from [`specs/microgrid.yaml`](specs/microgrid.yaml). A
+  test fails if it no longer matches the exporter.
+
+Two scenarios:
+
+- **nominal**: every supplier keeps its promise. The first round awards
+  25 kW to `pv_parking` and 25 kW to `pv_roof`, the two cheapest offers,
+  and both deliver.
+- **failure**: `pv_parking` confirms its 25 kW and never delivers. At the
+  first tick past its deadline the artifact marks the commitment violated.
+  The coordinator suspends `pv_parking`, `pv_backup` adopts the producer
+  role in the Moise group, and a second round asks for the missing 25 kW.
+  `pv_roof` offers the 5 kW it has left and `pv_backup` the other 20.
+
+Moise checks the roles and their cardinalities. It does not suspend agents
+or reorganise by itself, so those steps are in the coordinator.
+
+```bash
+cd jacamo && ./run.sh     # needs a JDK 21; runs both scenarios
+```
+
 ## Where the ideas come from
 
 | Source | Where it shows up |

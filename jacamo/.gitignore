@@ -1,0 +1,5 @@
+build/
+bin/
+log/
+.gradle/
+.jcm-deps.gradle
